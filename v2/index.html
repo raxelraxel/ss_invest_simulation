@@ -102,6 +102,10 @@
     flex: 1 1 150px;
     min-width: 150px;
   }
+  .control-row .output-field {
+    flex: none;
+    min-width: 0;
+  }
   .output-field input {
     background: #f5f5f5;
     color: #333;
@@ -202,6 +206,8 @@ const OUTPUT_FIELDS = {
   gap_npv: "Total lifetime benefit amount to make up in net present value"
 };
 
+// These fields are read-only (not user-adjustable) but are displayed
+// in the Inputs column because they describe the household being modeled.
 const OUTPUTS_IN_SLIDER_ROW=["monthly_total", "annual_total","cps_pct"]
 let rawData = [];
 let scenarioColors = {};
