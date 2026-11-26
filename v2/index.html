@@ -16,40 +16,67 @@
     font-size: 20px;
     margin: 0 0 16px 0;
   }
-  .control-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
+  /* ---- Layout ---- */
+  .layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr); /* minmax(0, ...) lets Plotly shrink with the window */
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .input-groups { position: static; }
+  }
+
+  /* ---- Shared card styling ---- */
+  .input-groups,
+  #outputs,
+  .chart-container {
     background: #fff;
     border: 1px solid #ddd;
     border-radius: 6px;
+  }
+
+  /* ---- Inputs (left column) ---- */
+  .input-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
     padding: 16px;
-    margin-bottom: 24px;
+    position: sticky; /* inputs stay visible while you scroll the charts */
+    top: 24px;
+  }
+  .control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
   .control {
     display: flex;
     flex-direction: column;
-    min-width: 140px;
   }
-  .control label {
+  .control label,
+  .output-field label {
     font-size: 12px;
     font-weight: 600;
     margin-bottom: 4px;
     color: #444;
   }
-  .control select {
+  .control select,
+  .output-field input {
     padding: 6px 8px;
     border: 1px solid #ccc;
     border-radius: 4px;
     font-size: 13px;
   }
+  .control select,
+  .control input[type="range"] {
+    width: 100%;
+  }
   .control select:disabled {
     background: #eee;
     color: #999;
     cursor: not-allowed;
-  }
-  .control input[type="range"] {
-    width: 160px;
   }
   .control input[type="range"]:disabled {
     opacity: 0.4;
@@ -60,70 +87,46 @@
     color: #333;
     margin-top: 2px;
   }
-  .chart-container {
-    background: #fff;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    padding: 12px;
-    margin-bottom: 24px;
+
+  /* ---- Outputs and charts (right column) ---- */
+  #outputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
   }
+  .output-field {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 150px;
+    min-width: 150px;
+  }
+  .output-field input {
+    background: #f5f5f5;
+    color: #333;
+  }
+  .chart-container {
+    padding: 8px;
+    margin-bottom: 16px;
+  }
+  .chart {
+    width: 100%;
+    height: 38vh;
+    min-height: 260px;
+    max-height: 450px;
+  }
+  /* ---- Misc ---- */
   #status {
     font-size: 13px;
     color: #666;
     margin-bottom: 12px;
   }
   .section-header {
-  font-size: 15px;
-  font-weight: 600;
-  margin: 0 0 8px 0;
-  color: #333;
-  }
-  #outputs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    background: #fff;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    padding: 16px;
-    margin-bottom: 24px;
-  }
-  .output-field {
-    display: flex;
-    flex-direction: column;
-    min-width: 180px;
-  }
-  .output-field label {
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 600;
-    margin-bottom: 4px;
-    color: #444;
-  }
-  .output-field input {
-    padding: 6px 8px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    font-size: 13px;
-    background: #f5f5f5;
+    margin: 0 0 8px 0;
     color: #333;
-  }
-  .input-groups {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 24px;
-    background: #fff;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    padding: 16px;
-    margin-bottom: 24px;
-    align-items: flex-start;
-  }
-  .input-groups .control-row {
-    background: none;
-    border: none;
-    padding: 0;
-    margin-bottom: 0;
-    flex: 0 1 auto;
   }
 </style>
 </head>
@@ -131,28 +134,28 @@
 
 <h1>How much cash does a household need to invest to make up for lost benefits from Social Security Reform?</h1>
 
-<h2 class="section-header">Inputs</h2>
-<!-- Note: input-groups puts these two inputs on same line as they are simplified from prior version; remove the class input-groups wrapper to make separate lines.-->
-<div class="input-groups">
-  <div id="dropdown-row" class="control-row"></div>
-  <div id="slider-row" class="control-row"></div>
+<div class="layout">
+  <div>
+    <h2 class="section-header">Inputs</h2>
+    <div class="input-groups">
+      <div id="dropdown-row" class="control-row"></div>
+      <div id="slider-row" class="control-row"></div>
+    </div>
+  </div>
+
+  <div>
+    <h2 class="section-header">Outputs</h2>
+    <div id="outputs"></div>
+    <div id="status"></div>
+
+    <div class="chart-container">
+      <div id="chart1" class="chart"></div>
+    </div>
+    <div class="chart-container">
+      <div id="chart2" class="chart"></div>
+    </div>
+  </div>
 </div>
-<h2 class="section-header">Outputs</h2>
-<div id="outputs"></div>
-
-<div id="status"></div>
-
-<div class="chart-container">
-  <div id="chart1" style="width:100%; height:450px;"></div>
-</div>
-
-<div class="chart-container">
-  <div id="chart2" style="width:100%; height:450px;"></div>
-</div>
-
-//<div class="chart-container">
-//  <div id="chart3" style="width:100%; height:450px;"></div>
-//</div>
 
 <script>
 
@@ -519,9 +522,9 @@ function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, fa
       orientation: "h",
       x: 0.5,
       xanchor: "center",
-      y: -0.2
+      y: -0.35
     },
-    margin: { t: 80, b: 80 },
+    margin: { t: 70, b: 70 l: 60, r: 20},
     showlegend: true
   };
 
