@@ -132,6 +132,27 @@
     margin: 0 0 8px 0;
     color: #333;
   }
+  .scenario-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .scenario-table th,
+  .scenario-table td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    vertical-align: top;
+  }
+  .scenario-table th {
+    font-size: 12px;
+    font-weight: 600;
+    color: #444;
+    background: #fafafa;
+  }
+  .scenario-table .num {
+    text-align: right;
+  }
 </style>
 </head>
 <body>
@@ -197,13 +218,10 @@ const FACET_ORDER = [
   "Benefits for 75th-89th pctile reduced by 5%,<br>90th pctile and above reduced by 10%"
 ];
 
-const OUTPUT_FIELDS = {
+const READONLY_FIELDS = {
   annual_total: "Household annual earnings",
   monthly_total: "Household monthly earnings",
   cps_pct: "Income percentile",
-  base_total: "Original household Social Security monthly benefit",
-  benefit_total: "New household benefit",
-  gap_npv: "Total lifetime benefit amount to make up in net present value"
 };
 
 // These fields are read-only (not user-adjustable) but are displayed
@@ -240,12 +258,12 @@ function buildOutputFields() {
   const sliderRow=document.getElementById("slider-row");
   outputsContainer.innerHTML = "";
 
-  Object.keys(OUTPUT_FIELDS).forEach(field => {
+  Object.keys(READONLY_FIELDS).forEach(field => {
     const wrapper = document.createElement("div");
     wrapper.className = "output-field";
 
     const label = document.createElement("label");
-    label.textContent = OUTPUT_FIELDS[field];
+    label.textContent = READONLY_FIELDS[field];
 
     const input = document.createElement("input");
     input.type = "text";
@@ -262,14 +280,14 @@ function buildOutputFields() {
 
 function updateOutputFields(filteredData) {
   if (filteredData.length === 0) {
-    Object.keys(OUTPUT_FIELDS).forEach(field => {
+    Object.keys(READONLY_FIELDS).forEach(field => {
       document.getElementById(`output-${field}`).value = "—";
     });
     return;
   }
 
   const row = filteredData[0];
-  Object.keys(OUTPUT_FIELDS).forEach(field => {
+  Object.keys(READONLY_FIELDS).forEach(field => {
     const val = row[field];
     let displayVal;
 
@@ -285,6 +303,48 @@ function updateOutputFields(filteredData) {
 
     document.getElementById(`output-${field}`).value = displayVal;
   });
+}
+
+function updateScenarioTable(filteredData) {
+  const container = document.getElementById("outputs");
+  if (filteredData.length === 0) {
+    container.innerHTML = "";
+    return;
+  }
+
+  // One row per scenario: the filtered data has many rows per scenario
+  // (one per age and investment type), so keep the first row for each.
+  const byScenario = new Map();
+  filteredData.forEach(d => {
+    if (!byScenario.has(d.scenario_name)) byScenario.set(d.scenario_name, d);
+  });
+  const rows = [...byScenario.values()].sort(
+    (a, b) => FACET_ORDER2.indexOf(a.scenario_name) - FACET_ORDER2.indexOf(b.scenario_name)
+  );
+
+  const money = v => (typeof v === "number" ? "$" + v.toLocaleString() : (v ?? "—"));
+  const clean = s => String(s).replace(/<br>/g, " ");
+
+  container.innerHTML = `
+    <table class="scenario-table">
+      <thead>
+        <tr>
+          <th>Reform scenario</th>
+          <th class="num">Original household benefit</th>
+          <th class="num">New household benefit</th>
+          <th class="num">Total lifetime benefit amount to make up (net present value)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr>
+            <td>${clean(r.scenario_name)}</td>
+            <td class="num">${money(r.base_total)}</td>
+            <td class="num">${money(r.benefit_total)}</td>
+            <td class="num">${money(r.gap_npv)}</td>
+          </tr>`).join("")}
+      </tbody>
+    </table>`;
 }
 
 // ---- Build controls: dropdowns for DROPDOWN_FIELDS, snapping sliders for SLIDER_FIELDS ----
@@ -416,7 +476,7 @@ function renderAll() {
   const filtered = getFilteredData();
 
   updateOutputFields(filtered);
-
+  updateScenarioTable(filtered);
   buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
   buildFacetedChart(filtered, "pct", "% of Monthly Earnings", "chart2", "Percent of Monthly Income to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
 
