@@ -319,7 +319,7 @@ function updateScenarioTable(filteredData) {
     if (!byScenario.has(d.scenario_name)) byScenario.set(d.scenario_name, d);
   });
   const rows = [...byScenario.values()].sort(
-    (a, b) => FACET_ORDER2.indexOf(a.scenario_name) - FACET_ORDER2.indexOf(b.scenario_name)
+    (a, b) => FACET_ORDER.indexOf(a.scenario_name) - FACET_ORDER.indexOf(b.scenario_name)
   );
 
   const money = v => (typeof v === "number" ? "$" + v.toLocaleString() : (v ?? "—"));
