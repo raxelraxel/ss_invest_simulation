@@ -150,9 +150,9 @@
   <div id="chart2" style="width:100%; height:450px;"></div>
 </div>
 
-<div class="chart-container">
-  <div id="chart3" style="width:100%; height:450px;"></div>
-</div>
+//<div class="chart-container">
+//  <div id="chart3" style="width:100%; height:450px;"></div>
+//</div>
 
 <script>
 
@@ -184,7 +184,7 @@ const FACET_LABELS = {
   tips: "Treasury Inflation-Protected Securities (TIPS)"
 };
 
-const FACET_ORDER = ["tips", "corporate", "largecap"];
+//const FACET_ORDER = ["tips", "corporate", "largecap"];
 const FACET_ORDER2 = [
   "Benefits for 75th-89th pctile unchanged,<br>90th pctile and above reduced by 5%",
   "Benefits for 75th-89th pctile reduced by 2%,<br>90th pctile and above reduced by 7%",
@@ -410,9 +410,9 @@ function renderAll() {
 
   updateOutputFields(filtered);
 
-  buildFacetedChart(filtered, "money", "Monthly investment", "chart3", "Monthly Investment to Make Up for Lost Benefits", "scenario_name", FACET_ORDER2, "investment", FACET_LABELS);
-  //buildFacetedChart(filtered, "pct", "% of Monthly Earnings", "chart2", "Percent of Monthly Income to Make Up for Lost Benefits", "scenario_name", FACET_ORDER2, "investment", FACET_LABELS);
-  buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "investment", FACET_ORDER, "scenario_name", FACET_LABELS);
+  buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "scenario_name", FACET_ORDER2, "investment", FACET_LABELS);
+  buildFacetedChart(filtered, "pct", "% of Monthly Earnings", "chart2", "Percent of Monthly Income to Make Up for Lost Benefits", "scenario_name", FACET_ORDER2, "investment", FACET_LABELS);
+  //buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "investment", FACET_ORDER, "scenario_name", FACET_LABELS);
 
 }
 
