@@ -192,15 +192,15 @@ const FACET_ORDER2 = [
 ];
 
 const OUTPUT_FIELDS = {
-  annual_earnings_total: "Household annual earnings",
-  ame_total: "Household monthly earnings",
+  annual_total: "Household annual earnings",
+  monthly_total: "Household monthly earnings",
   cps_pct: "Income percentile",
   base_total: "Original household Social Security monthly benefit",
   benefit_total: "New household benefit",
   gap_npv: "Total lifetime benefit amount to make up in net present value"
 };
 
-const OUTPUTS_IN_SLIDER_ROW=["ame_total", "annual_earnings_total","cps_pct"]
+const OUTPUTS_IN_SLIDER_ROW=["monthly_total", "annual_total","cps_pct"]
 let rawData = [];
 let scenarioColors = {};
 const palette = [
@@ -266,7 +266,7 @@ function updateOutputFields(filteredData) {
     const val = row[field];
     let displayVal;
 
-    if (field === "annual_earnings_total" && val >= HOUSEHOLD_EARNINGS_CAP) {
+    if (field === "annual_total" && val >= HOUSEHOLD_EARNINGS_CAP) {
       displayVal = "Over $250,000";
     } else if (field === "cps_pct") {
       displayVal = val;
