@@ -187,8 +187,7 @@ const FACET_LABELS = {
   tips: "Treasury Inflation-Protected Securities (TIPS)"
 };
 
-//const FACET_ORDER = ["tips", "corporate", "largecap"];
-const FACET_ORDER2 = [
+const FACET_ORDER = [
   "Benefits for 75th-89th pctile unchanged,<br>90th pctile and above reduced by 5%",
   "Benefits for 75th-89th pctile reduced by 2%,<br>90th pctile and above reduced by 7%",
   "Benefits for 75th-89th pctile reduced by 5%,<br>90th pctile and above reduced by 10%"
@@ -203,7 +202,7 @@ const OUTPUT_FIELDS = {
   gap_npv: "Total lifetime benefit amount to make up in net present value"
 };
 
-const OUTPUTS_IN_SLIDER_ROW=[]
+const OUTPUTS_IN_SLIDER_ROW=["monthly_total", "annual_total","cps_pct"]
 let rawData = [];
 let scenarioColors = {};
 const palette = [
@@ -410,9 +409,8 @@ function renderAll() {
 
   updateOutputFields(filtered);
 
-  buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "scenario_name", FACET_ORDER2, "investment", FACET_LABELS);
-  buildFacetedChart(filtered, "pct", "% of Monthly Earnings", "chart2", "Percent of Monthly Income to Make Up for Lost Benefits", "scenario_name", FACET_ORDER2, "investment", FACET_LABELS);
-  //buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "investment", FACET_ORDER, "scenario_name", FACET_LABELS);
+  buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
+  buildFacetedChart(filtered, "pct", "% of Monthly Earnings", "chart2", "Percent of Monthly Income to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
 
 }
 
