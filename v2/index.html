@@ -273,7 +273,9 @@ function updateOutputFields(filteredData) {
     const val = row[field];
     let displayVal;
 
-    if (field === "cps_pct") {
+    if (field === "annual_total" && Math.round(val) === 171679) {
+      displayVal = "$171,679 (maximum taxable income)";
+    } else if (field === "cps_pct") {
       displayVal = val;
     } else if (typeof val === "number") {
       displayVal = "$" + val.toLocaleString();
