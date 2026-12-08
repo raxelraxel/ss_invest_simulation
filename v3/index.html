@@ -214,11 +214,17 @@ const FACET_LABELS = {
   tips: "Treasury Inflation-Protected Securities (TIPS)"
 };
 
-const FACET_ORDER = [
-  "Benefits for 90th percentile and above reduced by 5%",
-  "Benefits for first group reduced by 2%,<br>90th percentile and above reduced by 7%",
-  "Benefits for first group reduced by 5%,<br>90th percentile and above reduced by 10%"
-];
+// One distinct name per scenario number. Order here = display order.
+const SCENARIO_NAMES = {
+  1: "Benefits for 90th percentile and above reduced by 5%",
+  2: "Benefits for 50th-89th percentile reduced by 2%,<br>90th percentile and above reduced by 7%",
+  3: "Benefits for 50th-89th percentile reduced by 5%,<br>90th percentile and above reduced by 10%",
+  4: "Benefits for 60th-89th percentile reduced by 2%,<br>90th percentile and above reduced by 7%",
+  5: "Benefits for 60th-89th percentile reduced by 5%,<br>90th percentile and above reduced by 10%",
+  6: "Benefits for 75th-89th percentile reduced by 2%,<br>90th percentile and above reduced by 7%",
+  7: "Benefits for 75th-89th percentile reduced by 5%,<br>90th percentile and above reduced by 10%"
+};
+const FACET_ORDER = Object.values(SCENARIO_NAMES);
 
 const READONLY_FIELDS = {
   annual_total: "Household annual earnings",
@@ -236,9 +242,20 @@ const palette = [
 ];
 
 // ---- Load data ----
+// ---- the fetch block, now without those definitions ----
 fetch("ss_sim_data_v3.json")
   .then(res => res.json())
-  .then(data => {
+  .then(cols => {
+    const keys = Object.keys(cols);
+    const n = cols[keys[0]].length;
+    const data = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const row = {};
+      for (const k of keys) row[k] = cols[k][i];
+      row.scenario_name = SCENARIO_NAMES[row.scenario];
+      data[i] = row;
+    }
+
     rawData = data;
     buildControls(rawData);
     renderAll();
@@ -423,8 +440,7 @@ function buildControls(data) {
     const valueDisplay = document.createElement("div");
     valueDisplay.className = "slider-value";
     valueDisplay.id = `filter-${field}-value`;
-    valueDisplay.textContent = values[slider.value].toLocaleString();
-
+    valueDisplay.textContent = "$" + values[slider.value].toLocaleString();
     slider.addEventListener("input", () => {
       valueDisplay.textContent = "$" + sliderValues[field][slider.value].toLocaleString();
       renderAll();
