@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Scenario Explorer</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 24px;
+    background: #fafafa;
+    color: #1a1a1a;
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0 0 16px 0;
+  }
+  /* ---- Layout ---- */
+  .layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr); /* minmax(0, ...) lets Plotly shrink with the window */
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .input-groups { position: static; }
+  }
+
+  /* ---- Shared card styling ---- */
+  .input-groups,
+  #outputs,
+  .chart-container {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+  }
+
+  /* ---- Inputs (left column) ---- */
+  .input-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    position: sticky; /* inputs stay visible while you scroll the charts */
+    top: 24px;
+  }
+  .control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .control {
+    display: flex;
+    flex-direction: column;
+  }
+  .control label,
+  .output-field label {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #444;
+  }
+  .control select,
+  .output-field input {
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  .control select,
+  .control input[type="range"] {
+    width: 100%;
+  }
+  .control select:disabled {
+    background: #eee;
+    color: #999;
+    cursor: not-allowed;
+  }
+  .control input[type="range"]:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .control .slider-value {
+    font-size: 12px;
+    color: #333;
+    margin-top: 2px;
+  }
+
+  /* ---- Outputs and charts (right column) ---- */
+  #outputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .output-field {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 150px;
+    min-width: 150px;
+  }
+  .control-row .output-field {
+    flex: none;
+    min-width: 0;
+  }
+  .output-field input {
+    background: #f5f5f5;
+    color: #333;
+  }
+  .chart-container {
+    padding: 8px;
+    margin-bottom: 16px;
+  }
+  .chart {
+    width: 100%;
+    height: 38vh;
+    min-height: 260px;
+    max-height: 450px;
+  }
+  /* ---- Misc ---- */
+  #status {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 12px;
+  }
+  .section-header {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 8px 0;
+    color: #333;
+  }
+  .scenario-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .scenario-table th,
+  .scenario-table td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    vertical-align: top;
+  }
+  .scenario-table th {
+    font-size: 12px;
+    font-weight: 600;
+    color: #444;
+    background: #fafafa;
+  }
+  .scenario-table .num {
+    text-align: right;
+  }
+</style>
+</head>
+<body>
+
+<h1>How much cash does a household need to invest to make up for lost benefits from Social Security Reform?</h1>
+
+<div class="layout">
+  <div>
+    <h2 class="section-header">Inputs</h2>
+    <div class="input-groups">
+      <div id="dropdown-row" class="control-row"></div>
+      <div id="slider-row" class="control-row"></div>
+    </div>
+  </div>
+
+  <div>
+    <h2 class="section-header">Outputs</h2>
+    <div id="outputs"></div>
+    <div id="status"></div>
+
+    <div class="chart-container">
+      <div id="chart1" class="chart"></div>
+    </div>
+    <div class="chart-container">
+      <div id="chart2" class="chart"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+// ---- Configuration ----
+// Fields shown as dropdowns
+const DROPDOWN_FIELDS = ["cut_1","married","retire_age"];
+// Fields shown as sliders that snap to each field's actual distinct values (no intermediate values)
+const SLIDER_FIELDS = ["annual_earnings", "sp_annual_earnings"];
+// Default selected value for each field on page load.
+// Fill this in with your actual defaults, e.g. gender: "male".
+// Any field left out (or left blank) falls back to the first sorted value for that field.
+const DEFAULT_VALUES = {
+  cut_1: 0.75,
+  married: "yes",
+  retire_age: 67,
+  annual_earnings: 95000,
+  sp_annual_earnings: 95000
+};
+
+const FIELD_LABELS = {
+  cut_1: "Earnings percentile for first reduction",
+  married: "Married",
+  retire_age: "Retirement age",
+  annual_earnings: "Annual earnings",
+  sp_annual_earnings: "Spouse annual earnings"
+};
+
+const FACET_LABELS = {
+  corporate: "Corporate Bonds",
+  largecap: "Large Cap U.S. Stocks",
+  tips: "Treasury Inflation-Protected Securities (TIPS)"
+};
+
+const FACET_ORDER = [
+  "Benefits for 90th percentile and above reduced by 5%",
+  "Benefits for first group reduced by 2%,<br>90th percentile and above reduced by 7%",
+  "Benefits for first group reduced by 5%,<br>90th percentile and above reduced by 10%"
+];
+
+const READONLY_FIELDS = {
+  annual_total: "Household annual earnings",
+  monthly_total: "Household monthly earnings",
+  cps_pct: "Income percentile",
+};
+
+// These fields are read-only (not user-adjustable) but are displayed
+// in the Inputs column because they describe the household being modeled.
+const OUTPUTS_IN_SLIDER_ROW=["monthly_total", "annual_total","cps_pct"]
+let rawData = [];
+const palette = [
+  "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728",
+  "#9467bd", "#8c564b", "#e377c2", "#7f7f7f"
+];
+
+// ---- Load data ----
+fetch("ss_sim_data_v3.json")
+  .then(res => res.json())
+  .then(data => {
+    rawData = data;
+    buildControls(rawData);
+    renderAll();
+  })
+  .catch(err => {
+    document.getElementById("status").textContent =
+      "Could not load json data file — check that it's in the same folder as this file.";
+    console.error(err);
+  });
+
+// Holds the sorted distinct values for each slider field, so slider index -> real value
+const sliderValues = {};
+//Max value for household earnings - old code changed household annual earnings to read "Over $250,000"), and old value was 251559. No longer used.
+//const HOUSEHOLD_EARNINGS_CAP = 250000;
+
+function buildOutputFields() {
+  const outputsContainer = document.getElementById("outputs");
+  const sliderRow=document.getElementById("slider-row");
+  outputsContainer.innerHTML = "";
+
+  Object.keys(READONLY_FIELDS).forEach(field => {
+    const wrapper = document.createElement("div");
+    wrapper.className = "output-field";
+
+    const label = document.createElement("label");
+    label.textContent = READONLY_FIELDS[field];
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = `output-${field}`;
+    input.readOnly = true;
+
+    wrapper.appendChild(label);
+    wrapper.appendChild(input);
+
+    const target = OUTPUTS_IN_SLIDER_ROW.includes(field) ? sliderRow : outputsContainer;
+    target.appendChild(wrapper);
+  });
+}
+
+function updateOutputFields(filteredData) {
+  if (filteredData.length === 0) {
+    Object.keys(READONLY_FIELDS).forEach(field => {
+      document.getElementById(`output-${field}`).value = "—";
+    });
+    return;
+  }
+
+  const row = filteredData[0];
+  Object.keys(READONLY_FIELDS).forEach(field => {
+    const val = row[field];
+    let displayVal;
+
+    if (field === "annual_total" && Math.round(val) === 171679) {
+      displayVal = "$171,679 (maximum taxable income)";
+    } else if (field === "cps_pct") {
+      displayVal = val;
+    } else if (typeof val === "number") {
+      displayVal = "$" + val.toLocaleString();
+    } else {
+      displayVal = val;
+    }
+
+    document.getElementById(`output-${field}`).value = displayVal;
+  });
+}
+
+function updateScenarioTable(filteredData) {
+  const container = document.getElementById("outputs");
+  if (filteredData.length === 0) {
+    container.innerHTML = "";
+    return;
+  }
+
+  // One row per scenario: the filtered data has many rows per scenario
+  // (one per age and investment type), so keep the first row for each.
+  const byScenario = new Map();
+  filteredData.forEach(d => {
+    if (!byScenario.has(d.scenario_name)) byScenario.set(d.scenario_name, d);
+  });
+  const rows = [...byScenario.values()].sort(
+    (a, b) => FACET_ORDER.indexOf(a.scenario_name) - FACET_ORDER.indexOf(b.scenario_name)
+  );
+
+  const money = v => (typeof v === "number" ? "$" + v.toLocaleString() : (v ?? "—"));
+  const clean = s => String(s).replace(/<br>/g, " ");
+
+  container.innerHTML = `
+    <table class="scenario-table">
+      <thead>
+        <tr>
+          <th>Reform scenario</th>
+          <th>First income percentile group</th>
+          <th class="num">Original household benefit</th>
+          <th class="num">New household benefit</th>
+          <th class="num">Total lifetime benefit amount to make up (net present value)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr>
+            <td>${clean(r.scenario_name)}</td>
+            <td>${Math.round(Number(r.cut_1) * 100)}% to 89%</td>
+            <td class="num">${money(r.base_total)}</td>
+            <td class="num">${money(r.benefit_total)}</td>
+            <td class="num">${money(r.gap_npv)}</td>
+          </tr>`).join("")}
+      </tbody>
+    </table>`;
+}
+
+// ---- Build controls: dropdowns for DROPDOWN_FIELDS, snapping sliders for SLIDER_FIELDS ----
+function buildControls(data) {
+  const dropdownRow = document.getElementById("dropdown-row");
+  const sliderRow=document.getElementById("slider-row");
+  dropdownRow.innerHTML = "";
+  sliderRow.innerHTML="";
+
+  DROPDOWN_FIELDS.forEach(field => {
+    const values = [...new Set(data.map(d => d[field]))]
+      .filter(v => v !== null && v !== undefined)
+      .sort((a, b) => (typeof a === "number" ? a - b : String(a).localeCompare(String(b))));
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "control";
+
+    const label = document.createElement("label");
+    label.textContent = FIELD_LABELS[field] || field;
+    label.setAttribute("for", `filter-${field}`);
+
+    const select = document.createElement("select");
+    select.id = `filter-${field}`;
+
+    values.forEach(v => {
+      const opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = field === "cut_1"
+        ? `${Math.round(Number(v) * 100)}% to 89%`
+        : v;
+      select.appendChild(opt);
+    });
+
+    // Select the configured default if it exists among this field's values, else the first value
+    const defaultVal = DEFAULT_VALUES.hasOwnProperty(field) ? DEFAULT_VALUES[field] : values[0];
+    const matchIndex = values.findIndex(v => String(v) === String(defaultVal));
+    select.selectedIndex = matchIndex >= 0 ? matchIndex : 0;
+
+    select.addEventListener("change", () => {
+      if (field === "married") updateSpGenderState();
+      renderAll();
+    });
+
+    wrapper.appendChild(label);
+    wrapper.appendChild(select);
+    dropdownRow.appendChild(wrapper);
+  });
+
+  SLIDER_FIELDS.forEach(field => {
+    const values = [...new Set(data.map(d => d[field]))]
+      .filter(v => v !== null && v !== undefined)
+      .sort((a, b) => a - b);
+    sliderValues[field] = values;
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "control";
+
+    const label = document.createElement("label");
+    label.textContent = FIELD_LABELS[field] || field;
+    label.setAttribute("for", `filter-${field}`);
+
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.id = `filter-${field}`;
+    slider.min = 0;
+    slider.max = values.length - 1;
+    slider.step = 1;
+
+    const defaultVal = DEFAULT_VALUES.hasOwnProperty(field) ? DEFAULT_VALUES[field] : values[0];
+    const matchIndex = values.findIndex(v => v === defaultVal);
+    slider.value = matchIndex >= 0 ? matchIndex : 0;
+
+    const valueDisplay = document.createElement("div");
+    valueDisplay.className = "slider-value";
+    valueDisplay.id = `filter-${field}-value`;
+    valueDisplay.textContent = values[slider.value].toLocaleString();
+
+    slider.addEventListener("input", () => {
+      valueDisplay.textContent = "$" + sliderValues[field][slider.value].toLocaleString();
+      renderAll();
+    });
+
+    wrapper.appendChild(label);
+    wrapper.appendChild(slider);
+    wrapper.appendChild(valueDisplay);
+    sliderRow.appendChild(wrapper);
+  });
+
+  // Set initial greyed-out state for sp_gender/sp_ame based on married's starting value
+  updateSpGenderState();
+  buildOutputFields();
+}
+
+// sp_gender and sp_ame are null in the data whenever married == "no", so grey out (disable)
+// both controls and stop filtering on them in that case.
+function updateSpGenderState() {
+  const marriedSelect = document.getElementById("filter-married");
+  const spEarningsSlider = document.getElementById("filter-sp_annual_earnings");
+  if (!marriedSelect || !spEarningsSlider) return;
+
+  const isUnmarried = marriedSelect.value === "no";
+  spEarningsSlider.disabled = isUnmarried;
+}
+
+// ---- Read current control selections and filter the data ----
+function getFilteredData() {
+  let filtered = rawData;
+
+  DROPDOWN_FIELDS.forEach(field => {
+    const select = document.getElementById(`filter-${field}`);
+    filtered = filtered.filter(d => String(d[field]) === String(select.value));
+  });
+
+  SLIDER_FIELDS.forEach(field => {
+    if (field === "sp_annual_earnings" && document.getElementById("filter-married").value === "no") {
+      return; // sp_annual_earnings is null when unmarried; don't filter on it
+    }
+    const slider = document.getElementById(`filter-${field}`);
+    const selectedValue = sliderValues[field][slider.value];
+    filtered = filtered.filter(d => d[field] === selectedValue);
+  });
+
+  return filtered;
+}
+
+// ---- Redraw both charts based on current filters ----
+function renderAll() {
+  const filtered = getFilteredData();
+
+  updateOutputFields(filtered);
+  updateScenarioTable(filtered);
+  buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
+  buildFacetedChart(filtered, "pct", "% of Monthly Earnings", "chart2", "Percent of Monthly Income to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
+
+}
+
+  // Persistent color assignment per (field, value) pair, so colors stay stable
+// across re-renders even when the same function is reused for different fields.
+let colorAssignments = {};
+function assignLineColors(data, lineField) {
+  if (!colorAssignments[lineField]) colorAssignments[lineField] = {};
+  const map = colorAssignments[lineField];
+  const values = [...new Set(data.map(d => d[lineField]))];
+  values.forEach((v, i) => {
+    if (!(v in map)) map[v] = palette[i % palette.length];
+  });
+  return map;
+}
+
+// Generic faceted line chart: facetField determines the subplots,
+// lineField determines the separately colored lines within each subplot.
+function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, facetField, facetOrder, lineField, facetLabels = {}) {
+  if (data.length === 0) {
+    Plotly.newPlot(containerId, [], { title: "No data match current filters" });
+    return;
+  }
+
+  const lineColors = assignLineColors(data, lineField);
+
+  const facets = [...new Set(data.map(d => d[facetField]))]
+    .sort((a, b) => facetOrder.indexOf(a) - facetOrder.indexOf(b));
+  const lineValues = [...new Set(data.map(d => d[lineField]))].sort();
+
+  const nCols = facets.length;
+  const traces = [];
+  const annotations = [];
+  const layoutAxes = {};
+
+  const allYValues = data.map(d => d[yField]).filter(v => v !== null && v !== undefined && !isNaN(v));
+  const yMin = Math.min(...allYValues);
+  const yMax = Math.max(...allYValues);
+  const yPad = (yMax - yMin) * 0.05 || Math.abs(yMax) * 0.05 || 1;
+  const sharedYRange = [yMin - yPad, yMax + yPad];
+
+  facets.forEach((facet, i) => {
+    const xKey = i === 0 ? "x" : `x${i + 1}`;
+    const yKey = i === 0 ? "y" : `y${i + 1}`;
+
+    const gutter = 0.04;
+    const width = (1 - gutter * (nCols - 1)) / nCols;
+    const start = i * (width + gutter);
+
+    layoutAxes[`xaxis${i === 0 ? "" : i + 1}`] = {
+      domain: [start, start + width],
+      anchor: yKey,
+      title: { text: "Age at Reform" }
+    };
+    layoutAxes[`yaxis${i === 0 ? "" : i + 1}`] = {
+      anchor: xKey,
+      title: i === 0 ? { text: yAxisTitle } : "",
+      range: sharedYRange,
+      nticks: 6,
+      matches: i === 0 ? undefined : "y"
+    };
+
+    annotations.push({
+      text: facetLabels[facet] || facet,
+      showarrow: false,
+      x: start + width / 2,
+      y: 1.05,
+      xref: "paper",
+      yref: "paper",
+      xanchor: "center",
+      font: { size: 13 }
+    });
+
+    lineValues.forEach(lineVal => {
+      const subset = data
+        .filter(d => d[facetField] === facet && d[lineField] === lineVal)
+        .sort((a, b) => a.age - b.age);
+
+      traces.push({
+        x: subset.map(d => d.age),
+        y: subset.map(d => d[yField]),
+        type: "scatter",
+        mode: "lines",
+        name: lineVal,
+        legendgroup: lineVal,
+        showlegend: i === 0,
+        line: { color: lineColors[lineVal] },
+        xaxis: xKey,
+        yaxis: yKey,
+        hovertemplate:
+          yField === "money"
+            ? "Monthly investment of $%{y:,.0f}<extra></extra>"
+            : "%{y:.1f}% of Monthly Earnings<extra></extra>"
+      });
+    });
+  });
+
+  const layout = {
+    title: {
+        text: chartTitle,
+        x: 0.5,
+        xanchor: "center"
+      },
+    ...layoutAxes,
+    annotations,
+    legend: {
+      orientation: "h",
+      x: 0.5,
+      xanchor: "center",
+      y: -0.35
+    },
+    margin: { t: 70, b: 70, l: 60, r: 20},
+    showlegend: true
+  };
+
+  Plotly.newPlot(containerId, traces, layout, { responsive: true });
+}
+</script>
+
+</body>
+</html>
