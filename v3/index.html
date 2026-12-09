@@ -116,9 +116,9 @@
   }
   .chart {
     width: 100%;
-    height: 38vh;
+    height: 70vh;
     min-height: 260px;
-    max-height: 450px;
+    max-height: 800px;
   }
   /* ---- Misc ---- */
   #status {
@@ -217,12 +217,14 @@ const FACET_LABELS = {
 // One distinct name per scenario number. Order here = display order.
 const SCENARIO_NAMES = {
   1: "Benefits for 90th percentile and above reduced by 5%",
-  2: "Benefits for 50th-89th percentile reduced by 2%,<br>90th percentile and above reduced by 7%",
-  3: "Benefits for 50th-89th percentile reduced by 5%,<br>90th percentile and above reduced by 10%",
-  4: "Benefits for 60th-89th percentile reduced by 2%,<br>90th percentile and above reduced by 7%",
-  5: "Benefits for 60th-89th percentile reduced by 5%,<br>90th percentile and above reduced by 10%",
-  6: "Benefits for 75th-89th percentile reduced by 2%,<br>90th percentile and above reduced by 7%",
-  7: "Benefits for 75th-89th percentile reduced by 5%,<br>90th percentile and above reduced by 10%"
+  2: "Benefits for 90th percentile and above reduced by 5%",
+  3: "Benefits for 90th percentile and above reduced by 5%",
+  4: "Benefits for 50th-89th percentile reduced by 2%,<br>90th percentile and above reduced by 7%",
+  5: "Benefits for 50th-89th percentile reduced by 5%,<br>90th percentile and above reduced by 10%",
+  6: "Benefits for 60th-89th percentile reduced by 2%,<br>90th percentile and above reduced by 7%",
+  7: "Benefits for 60th-89th percentile reduced by 5%,<br>90th percentile and above reduced by 10%",
+  8: "Benefits for 75th-89th percentile reduced by 2%,<br>90th percentile and above reduced by 7%",
+  9: "Benefits for 75th-89th percentile reduced by 5%,<br>90th percentile and above reduced by 10%"
 };
 const FACET_ORDER = Object.values(SCENARIO_NAMES);
 
@@ -563,7 +565,9 @@ function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, fa
       text: facetLabels[facet] || facet,
       showarrow: false,
       x: start + width / 2,
-      y: 1.05,
+      y: 1,
+      yanchor: "bottom",
+      yshift: 8,
       xref: "paper",
       yref: "paper",
       xanchor: "center",
@@ -598,7 +602,10 @@ function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, fa
     title: {
         text: chartTitle,
         x: 0.5,
-        xanchor: "center"
+        xanchor: "center",
+        y: 0.98,
+        yanchor: "top",
+        yref: "container"
       },
     ...layoutAxes,
     annotations,
@@ -608,7 +615,7 @@ function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, fa
       xanchor: "center",
       y: -0.35
     },
-    margin: { t: 70, b: 70, l: 60, r: 20},
+    margin: { t: 100, b: 70, l: 60, r: 20},
     showlegend: true
   };
 
