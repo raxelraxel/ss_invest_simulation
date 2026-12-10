@@ -256,7 +256,52 @@ and different characteristics of household earnings. The charts show you how muc
 
 <div id="panel-methodology" class="tab-panel" role="tabpanel" aria-labelledby="tab-methodology" hidden>
   <div class="methodology">
-    <p>This is test language.</p>
+    <h3>Overview</h3>
+    <p>This tool models how much households would have to set aside from their monthly income to make up for reduced benefits from Social Security reform. The tool does not model how reform scenarios would impact the long-term solvency of the Social Security Trust Fund. The tool is designed exclusively for policy development. It does not constitute investment advice and should not be used to guide individual investment decisions.</p>
+    <p>The model assumes that reform would include progressively reducing benefit amounts for higher earners, based on total household income. The model includes two reductions based on the distribution of household income. The first reduction is somewhere between the 50th and 89th percentile of households, and the second is at the 90th percentile. Users can adjust the first reduction, either starting at the 50th, 60th, or 75th percentile. The second reduction cannot be adjusted. Reduction amounts are set at:</p>
+    <table class="methodology-table">
+      <thead>
+        <tr>
+          <th>First reduction</th>
+          <th>Second reduction</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>0%</td><td>5%</td></tr>
+        <tr><td>2%</td><td>7%</td></tr>
+        <tr><td>5%</td><td>10%</td></tr>
+      </tbody>
+    </table>
+    <p>The model shows users scenarios of how much different household earnings would have to invest. The amount varies by how old the household workers are when they would begin to start to invest, ranging from 35 to 55 years old. Importantly, households that are younger have more time to invest before retirement, and due to expectations of investment returns and a longer time horizon to invest, the model assumes they do not need to set aside as much in monthly earnings.</p>
+    <p>This model is based on hypothetical households with at least one person earning income eligible for Social Security benefits. It is not based on the empirical distribution of workers, nor is it based on a longitudinal life course trajectory of workers (including years worked, earnings trajectory, or life expectancy).</p>
+
+    <h3>Model inputs</h3>
+    <p>Users interact with the model by entering input parameters on the left side of the screen. Input parameters include:</p>
+    <ul>
+      <li>Percentile for the first benefit reduction</li>
+      <li>Marital status</li>
+      <li>Age of retirement</li>
+      <li>Annual earnings for each spouse (or single worker if unmarried)</li>
+    </ul>
+    <p>The model input section displays the total household annual and monthly earnings, as well as the income percentile. The income percentile is based on the distribution of household income reported from the 2025 Current Population Survey, conducted by the U.S. Census Bureau.</p>
+    <p>Earnings are considered agnostic about whether they are pre- or post-tax.</p>
+
+    <h3>Model outputs</h3>
+    <p>The model displays several outputs. First, a table reports the original household combined Social Security monthly benefit, the new household benefit after reductions, and the total lifetime net present value of benefits that households would lose. This is the target amount that investments would need to replace.</p>
+    <p>In calculating the monthly benefit, the model incorporates rules about spousal benefits. That is, the second spouse’s benefit is the greater of the second spouse’s own benefit or 50% of the first spouse’s benefit. Monthly benefit amounts are also adjusted for early retirement at ages 62 or 65.</p>
+    <p>Under the table are two panels of charts. Each panel has three charts, one chart for each reform scenario modeled. Each chart has three lines that reflect the amount of earnings the household would need to invest to recover the lifetime benefit reductions shown in the table, assuming the full value would be recovered by the time of retirement (and at that point put into an annuity similar to Social Security benefits). Each line represents a different investment vehicle: Treasury Inflation-Protected Securities (TIPS), an index fund of U.S. corporate bonds, and an index fund of large cap U.S. stocks, similar to the S&amp;P 500.</p>
+    <p>The first panel of charts reflects the monthly income that households would need to invest. The second panel shows that monthly investment as a percentage of household monthly earnings.</p>
+
+    <h3>Model assumptions</h3>
+    <p>This model makes a number of simplifying assumptions.</p>
+    <ul>
+      <li>Scenarios with two spouses assume they are the same age and retire at the same age.</li>
+      <li>Life expectancy is taken from the 2026 Annual Report of the Board of Trustees of OASDI, at age 65. Life expectancy does not account for different life expectancy by sex.</li>
+      <li>Workers are assumed to have worked their full 30 years of benefits eligibility at the same place in the distribution of U.S. earnings. Actual reform policies may consider the distribution of lifetime earnings.</li>
+      <li>The model assumes an annual discount rate of 5%.</li>
+      <li>Expected returns on the three investment vehicles—TIPS, corporate bonds, and large cap U.S. stocks—are drawn from Horizon Actuaries 2025 Survey of Capital Market Assumptions. Annual growth rates for each vehicle are as follows: TIPS=4.4%, corporate bonds=5%, large cap U.S. stocks=7%. The model does not account for downside risks inherent in each investment vehicle.</li>
+      <li>The model does not account for taxation of earnings or benefits.</li>
+    </ul>
   </div>
 </div>
 
@@ -318,7 +363,7 @@ const READONLY_FIELDS = {
 // in the Inputs column because they describe the household being modeled.
 const OUTPUTS_IN_SLIDER_ROW=["monthly_total", "annual_total","cps_pct"]
 let rawData = [];
-const palette = ["#e43e47", "#3c608a", "#333638"];
+const palette = ["#e43e47", "#3c608a", "#f47521"];
 
 // ---- Load data ----
 // ---- the fetch block, now without those definitions ----
