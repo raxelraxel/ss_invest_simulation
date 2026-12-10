@@ -351,7 +351,7 @@ function updateScenarioTable(filteredData) {
     <table class="scenario-table">
       <thead>
         <tr>
-          <th>Reduced benefits for ${Math.round(Number(r.cut_1) * 100)}th to 89th percentile</th>
+          <th>Reduced benefits for ${Math.round(Number(rows[0].cut_1) * 100)}th to 89th percentile</th>
           <th>Reduced benefits for 90th-100th percentile</th>
           <th class="num">Original household benefit</th>
           <th class="num">New household benefit</th>
@@ -478,11 +478,12 @@ function buildControls(data) {
 function updateSpGenderState() {
   const marriedSelect = document.getElementById("filter-married");
   const spEarningsSlider = document.getElementById("filter-sp_annual_earnings");
-  if (!marriedSelect || !spEarningsSlider) return;
+  const earningsLabel = document.querySelector('label[for="filter-annual_earnings"]');
+  if (!marriedSelect || !spEarningsSlider || !earningsLabel) return;
 
   const isUnmarried = marriedSelect.value === "no";
   spEarningsSlider.closest(".control").style.display = isUnmarried ? "none" : "";
-    earningsLabel.textContent = isUnmarried
+  earningsLabel.textContent = isUnmarried
     ? "Annual earnings"
     : FIELD_LABELS.annual_earnings;
 }
