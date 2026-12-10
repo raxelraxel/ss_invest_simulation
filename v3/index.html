@@ -158,6 +158,10 @@
 <body>
 
 <h1>How much cash does a household need to invest to make up for lost benefits from Social Security Reform?</h1>
+<p>    Bipartisan reform that restores solvency to Social Security will likely entail lower benefits than scheduled under current law for individuals with high lifetime earnings. These workers may wish to save more to offset those benefits.
+This tool shows you how much workers would have to set aside in investments to make up for benefit reductions.
+The reform scenarios reduce benefits based on income percentiles. Use the inputs on the left pane to adjust the reform scenario
+and different characteristics of household earnings. The charts show you how much households would have to set aside to invest.</p>
 
 <div class="layout">
   <div>
@@ -201,11 +205,11 @@ const DEFAULT_VALUES = {
 };
 
 const FIELD_LABELS = {
-  cut_1: "Earnings percentile for first reduction",
+  cut_1: "What income percentiles are affected by reductions?",
   married: "Married",
   retire_age: "Retirement age",
-  annual_earnings: "Annual earnings",
-  sp_annual_earnings: "Spouse annual earnings"
+  annual_earnings: "Spouse 1 annual earnings",
+  sp_annual_earnings: "Spouse 2 annual earnings"
 };
 
 const FACET_LABELS = {
@@ -311,9 +315,7 @@ function updateOutputFields(filteredData) {
     const val = row[field];
     let displayVal;
 
-    if (field === "annual_total" && Math.round(val) === 171679) {
-      displayVal = "$171,679 (maximum taxable income)";
-    } else if (field === "cps_pct") {
+    if (field === "cps_pct") {
       displayVal = val;
     } else if (typeof val === "number") {
       displayVal = "$" + val.toLocaleString();
@@ -349,8 +351,8 @@ function updateScenarioTable(filteredData) {
     <table class="scenario-table">
       <thead>
         <tr>
-          <th>Reform scenario</th>
-          <th>First income percentile group</th>
+          <th>Reduced benefits for ${Math.round(Number(r.cut_1) * 100)}th to 89th percentile</th>
+          <th>Reduced benefits for 90th-100th percentile</th>
           <th class="num">Original household benefit</th>
           <th class="num">New household benefit</th>
           <th class="num">Total lifetime benefit amount to make up (net present value)</th>
@@ -359,8 +361,8 @@ function updateScenarioTable(filteredData) {
       <tbody>
         ${rows.map(r => `
           <tr>
-            <td>${clean(r.scenario_name)}</td>
-            <td>${Math.round(Number(r.cut_1) * 100)}% to 89%</td>
+            <td>${Math.round(Number(r.reduce_1) * 100)}%</td>
+            <td>${Math.round(Number(r.reduce_2) * 100)}%</td>
             <td class="num">${money(r.base_total)}</td>
             <td class="num">${money(r.benefit_total)}</td>
             <td class="num">${money(r.gap_npv)}</td>
@@ -370,6 +372,15 @@ function updateScenarioTable(filteredData) {
 }
 
 // ---- Build controls: dropdowns for DROPDOWN_FIELDS, snapping sliders for SLIDER_FIELDS ----
+
+const MAX_TAXABLE_EARNINGS = 192300;
+function formatSliderValue(field, value) {
+  const text = "$" + value.toLocaleString();
+  const isEarningsField = field === "annual_earnings" || field === "sp_annual_earnings";
+  return isEarningsField && value === MAX_TAXABLE_EARNINGS
+    ? `${text} (maximum taxable earnings)`
+    : text;
+}
 function buildControls(data) {
   const dropdownRow = document.getElementById("dropdown-row");
   const sliderRow=document.getElementById("slider-row");
@@ -442,9 +453,12 @@ function buildControls(data) {
     const valueDisplay = document.createElement("div");
     valueDisplay.className = "slider-value";
     valueDisplay.id = `filter-${field}-value`;
-    valueDisplay.textContent = "$" + values[slider.value].toLocaleString();
+    // Initial text (replaces: valueDisplay.textContent = "$" + values[slider.value].toLocaleString();)
+    valueDisplay.textContent = formatSliderValue(field, values[slider.value]);
+
     slider.addEventListener("input", () => {
-      valueDisplay.textContent = "$" + sliderValues[field][slider.value].toLocaleString();
+      // (replaces: valueDisplay.textContent = "$" + sliderValues[field][slider.value].toLocaleString();)
+      valueDisplay.textContent = formatSliderValue(field, sliderValues[field][slider.value]);
       renderAll();
     });
 
@@ -467,7 +481,10 @@ function updateSpGenderState() {
   if (!marriedSelect || !spEarningsSlider) return;
 
   const isUnmarried = marriedSelect.value === "no";
-  spEarningsSlider.disabled = isUnmarried;
+  spEarningsSlider.closest(".control").style.display = isUnmarried ? "none" : "";
+    earningsLabel.textContent = isUnmarried
+    ? "Annual earnings"
+    : FIELD_LABELS.annual_earnings;
 }
 
 // ---- Read current control selections and filter the data ----
@@ -498,7 +515,7 @@ function renderAll() {
   updateOutputFields(filtered);
   updateScenarioTable(filtered);
   buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
-  buildFacetedChart(filtered, "pct", "% of Monthly Earnings", "chart2", "Percent of Monthly Income to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
+  buildFacetedChart(filtered, "pct", "% of Monthly Earnings", "chart2", "Percent of Monthly Earnings to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
 
 }
 
