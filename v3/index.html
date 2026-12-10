@@ -5,16 +5,39 @@
 <title>Scenario Explorer</title>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <style>
+  /* Styrene is a licensed font. Uncomment and point these at your font files if it is
+     not already installed or loaded site-wide.
+  @font-face { font-family: "Styrene"; src: url("fonts/Styrene-Regular.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Styrene"; src: url("fonts/Styrene-Medium.woff2") format("woff2"); font-weight: 500; }
+  @font-face { font-family: "Styrene"; src: url("fonts/Styrene-Bold.woff2") format("woff2"); font-weight: 700; }
+  */
+  :root {
+    --font-main: "Styrene", "Styrene A", "Styrene B", sans-serif;
+  }
+  body, button, input, select, textarea, table {
+    font-family: var(--font-main);
+  }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     margin: 0;
     padding: 24px;
     background: #fafafa;
     color: #1a1a1a;
   }
-  h1 {
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 16px;
+  }
+  .page-header h1 {
     font-size: 20px;
-    margin: 0 0 16px 0;
+    margin: 0;
+  }
+  .logo {
+    height: 56px;
+    width: auto;
+    flex: none;
   }
   /* ---- Layout ---- */
   .layout {
@@ -120,6 +143,39 @@
     min-height: 260px;
     max-height: 800px;
   }
+   /* ---- Tabs ---- */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid #ddd;
+    margin-bottom: 20px;
+  }
+  .tab-button {
+    font-size: 14px;
+    font-weight: 600;
+    color: #666;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 10px 16px;
+    margin-bottom: -1px;
+    cursor: pointer;
+  }
+  .tab-button:hover {
+    color: #1a1a1a;
+  }
+  .tab-button.active {
+    color: #1a1a1a;
+    border-bottom-color: #e43e47;
+  }
+  .tab-panel[hidden] {
+    display: none;
+  }
+  .methodology {
+    max-width: 800px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
   /* ---- Misc ---- */
   #status {
     font-size: 13px;
@@ -157,12 +213,23 @@
 </head>
 <body>
 
-<h1>How much cash does a household need to invest to make up for lost benefits from Social Security Reform?</h1>
+<div class="page-header">
+  <h1>How much cash does a household need to invest to make up for lost benefits from Social Security Reform?</h1>
+  <img src="logo.png" alt="Company logo" class="logo">
+</div>
 <p>    Bipartisan reform that restores solvency to Social Security will likely entail lower benefits than scheduled under current law for individuals with high lifetime earnings. These workers may wish to save more to offset those benefits.
 This tool shows you how much workers would have to set aside in investments to make up for benefit reductions.
 The reform scenarios reduce benefits based on income percentiles. Use the inputs on the left pane to adjust the reform scenario
 and different characteristics of household earnings. The charts show you how much households would have to set aside to invest.</p>
 
+<div class="tabs" role="tablist">
+  <button type="button" class="tab-button active" role="tab" id="tab-output"
+          aria-selected="true" aria-controls="panel-output" data-tab="output">Interactive Tool</button>
+  <button type="button" class="tab-button" role="tab" id="tab-methodology"
+          aria-selected="false" aria-controls="panel-methodology" data-tab="methodology">Methodology</button>
+</div>
+
+<div id="panel-output" class="tab-panel" role="tabpanel" aria-labelledby="tab-output">
 <div class="layout">
   <div>
     <h2 class="section-header">Inputs</h2>
@@ -183,6 +250,13 @@ and different characteristics of household earnings. The charts show you how muc
     <div class="chart-container">
       <div id="chart2" class="chart"></div>
     </div>
+  </div>
+</div>
+</div><!-- /#panel-output -->
+
+<div id="panel-methodology" class="tab-panel" role="tabpanel" aria-labelledby="tab-methodology" hidden>
+  <div class="methodology">
+    <p>This is test language.</p>
   </div>
 </div>
 
@@ -212,7 +286,8 @@ const FIELD_LABELS = {
   sp_annual_earnings: "Spouse 2 annual earnings"
 };
 
-const FACET_LABELS = {
+// Display names for the lines (investment types), shown in the legend.
+const LINE_LABELS = {
   corporate: "Corporate Bonds",
   largecap: "Large Cap U.S. Stocks",
   tips: "Treasury Inflation-Protected Securities (TIPS)"
@@ -231,6 +306,7 @@ const SCENARIO_NAMES = {
   9: "Benefits for 75th-89th percentile reduced by 5%,<br>90th percentile and above reduced by 10%"
 };
 const FACET_ORDER = Object.values(SCENARIO_NAMES);
+const LINE_ORDER = ["tips","corporate", "largecap"];
 
 const READONLY_FIELDS = {
   annual_total: "Household annual earnings",
@@ -242,10 +318,7 @@ const READONLY_FIELDS = {
 // in the Inputs column because they describe the household being modeled.
 const OUTPUTS_IN_SLIDER_ROW=["monthly_total", "annual_total","cps_pct"]
 let rawData = [];
-const palette = [
-  "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728",
-  "#9467bd", "#8c564b", "#e377c2", "#7f7f7f"
-];
+const palette = ["#e43e47", "#3c608a", "#333638"];
 
 // ---- Load data ----
 // ---- the fetch block, now without those definitions ----
@@ -515,8 +588,8 @@ function renderAll() {
 
   updateOutputFields(filtered);
   updateScenarioTable(filtered);
-  buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
-  buildFacetedChart(filtered, "pct", "% of Monthly Earnings", "chart2", "Percent of Monthly Earnings to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", FACET_LABELS);
+  buildFacetedChart(filtered, "money", "Monthly investment", "chart1", "Monthly Investment to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", LINE_LABELS);
+  buildFacetedChart(filtered, "pct", "% of Monthly Earnings", "chart2", "Percent of Monthly Earnings to Make Up for Lost Benefits", "scenario_name", FACET_ORDER, "investment", LINE_LABELS);
 
 }
 
@@ -535,7 +608,7 @@ function assignLineColors(data, lineField) {
 
 // Generic faceted line chart: facetField determines the subplots,
 // lineField determines the separately colored lines within each subplot.
-function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, facetField, facetOrder, lineField, facetLabels = {}) {
+function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, facetField, facetOrder, lineField, lineLabels = {}) {
   if (data.length === 0) {
     Plotly.newPlot(containerId, [], { title: "No data match current filters" });
     return;
@@ -545,8 +618,8 @@ function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, fa
 
   const facets = [...new Set(data.map(d => d[facetField]))]
     .sort((a, b) => facetOrder.indexOf(a) - facetOrder.indexOf(b));
-  const lineValues = [...new Set(data.map(d => d[lineField]))].sort();
-
+  const lineValues = [...new Set(data.map(d => d[lineField]))]
+    .sort((a, b) => LINE_ORDER.indexOf(a) - LINE_ORDER.indexOf(b));
   const nCols = facets.length;
   const traces = [];
   const annotations = [];
@@ -580,7 +653,7 @@ function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, fa
     };
 
     annotations.push({
-      text: facetLabels[facet] || facet,
+      text: facet,
       showarrow: false,
       x: start + width / 2,
       y: 1,
@@ -602,7 +675,7 @@ function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, fa
         y: subset.map(d => d[yField]),
         type: "scatter",
         mode: "lines",
-        name: lineVal,
+        name: lineLabels[lineVal] || lineVal,
         legendgroup: lineVal,
         showlegend: i === 0,
         line: { color: lineColors[lineVal] },
@@ -633,12 +706,37 @@ function buildFacetedChart(data, yField, yAxisTitle, containerId, chartTitle, fa
       xanchor: "center",
       y: -0.35
     },
+    font: { family: '"Styrene", "Styrene A", "Styrene B", sans-serif' },
     margin: { t: 100, b: 70, l: 60, r: 20},
     showlegend: true
   };
 
   Plotly.newPlot(containerId, traces, layout, { responsive: true });
 }
+
+// ---- Tabs ----
+function showTab(name) {
+  document.querySelectorAll(".tab-button").forEach(btn => {
+    const active = btn.dataset.tab === name;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active);
+  });
+  document.querySelectorAll(".tab-panel").forEach(panel => {
+    panel.hidden = panel.id !== `panel-${name}`;
+  });
+  // Charts may have been resized while hidden, so refit them when the Output tab returns
+  if (name === "output") {
+    ["chart1", "chart2"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.data) Plotly.Plots.resize(el);
+    });
+  }
+}
+document.querySelectorAll(".tab-button").forEach(btn => {
+  btn.addEventListener("click", () => showTab(btn.dataset.tab));
+});
+showTab("output"); // Output is the default tab
+
 </script>
 
 </body>
